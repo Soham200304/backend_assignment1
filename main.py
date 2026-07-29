@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 app = FastAPI()
 
@@ -23,7 +24,11 @@ tasks = [
 ]
 
 
-# Stage 1
+# Request model
+class TaskCreate(BaseModel):
+    title: str | None = None
+
+
 @app.get("/")
 def root():
     return {
@@ -40,7 +45,6 @@ def health():
     }
 
 
-# Stage 2
 @app.get("/tasks")
 def get_all_tasks():
     return tasks
@@ -54,7 +58,32 @@ def get_task(task_id: int):
 
     return JSONResponse(
         status_code=404,
-        content={
-            "error": f"Task {task_id} not found"
-        }
+        content={"error": f"Task {task_id} not found"}
     )
+
+
+# ---------- Stage 3 ----------
+@app.post("/tasks", status_code=201)
+def create_task(task: TaskCreate):
+
+    # Validation
+    if task.title is None or task.title.strip() == "":
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": "Title is required"
+            }
+        )
+
+    # Generate next ID
+    new_id = max(t["id"] for t in tasks) + 1
+
+    new_task = {
+        "id": new_id,
+        "title": task.title,
+        "done": False
+    }
+
+    tasks.append(new_task)
+
+    return new_task
