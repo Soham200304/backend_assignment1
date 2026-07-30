@@ -90,27 +90,34 @@ def get_task(task_id: int):
 @app.post("/tasks", status_code=201)
 def create_task(task: TaskCreate):
 
-    # Validation
     if task.title is None or task.title.strip() == "":
         return JSONResponse(
             status_code=400,
-            content={
-                "error": "Title is required"
-            }
+            content={"error": "Title is required"}
         )
 
-    # Generate next ID
-    new_id = max(t["id"] for t in tasks) + 1
+    conn = get_connection()
+    cursor = conn.cursor()
 
-    new_task = {
+    cursor.execute(
+        """
+        INSERT INTO tasks (title, done)
+        VALUES (?, ?)
+        """,
+        (task.title, 0)
+    )
+
+    conn.commit()
+
+    new_id = cursor.lastrowid
+
+    conn.close()
+
+    return {
         "id": new_id,
         "title": task.title,
         "done": False
     }
-
-    tasks.append(new_task)
-
-    return new_task
 
 @app.put("/tasks/{task_id}")
 def update_task(task_id: int, updated_task: TaskUpdate):
