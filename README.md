@@ -1,21 +1,20 @@
-# Task API
+# Task API with SQLite
 
-A simple RESTful Task Management API built using **FastAPI**. This project demonstrates the fundamental CRUD (Create, Read, Update, Delete) operations using an **in-memory list** as the data store.
+A RESTful Task Management API built using **FastAPI** and **SQLite**.
 
-This project was developed as part of the **FlyRank Backend Internship – Week 2 Assignment**.
+This project is an extension of the Week 2 CRUD API assignment. Instead of storing tasks in memory, it stores them in a SQLite database, allowing data to persist even after restarting the application.
 
 ---
 
 ## Features
 
-- Create a new task
-- Retrieve all tasks
-- Retrieve a task by ID
-- Update an existing task
-- Delete a task
+- Create, Read, Update and Delete (CRUD) operations
+- SQLite database for persistent storage
+- Automatic database and table creation
+- Automatic seeding of three sample tasks
 - Input validation
+- Swagger UI documentation
 - Proper HTTP status codes
-- Interactive API documentation using Swagger UI
 
 ---
 
@@ -23,67 +22,74 @@ This project was developed as part of the **FlyRank Backend Internship – Week 
 
 - Python 3.12+
 - FastAPI
+- SQLite (sqlite3)
 - Uvicorn
 - Pydantic
 
 ---
 
+## Why SQLite?
+
+SQLite was chosen because:
+
+- It is a lightweight, serverless database.
+- It stores all data in a single file (`tasks.db`).
+- No additional database server needs to be installed.
+- Data persists after restarting the application.
+
+---
+
 ## Project Structure
 
-```
-task-api/
+```text
+assignment1_crud_API/
 │
 ├── main.py
+├── database.py
+├── tasks.db        # created automatically
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
 └── screenshots/
-    └── swagger.png
+    ├── swagger.png
+    └── db-browser.png
 ```
 
 ---
 
 ## Installation
 
-### Clone the repository
+Clone the repository:
 
 ```bash
-git clone https://github.com/<your-github-username>/task-api.git
+git clone https://github.com/<your-github-username>/backend_assignment1.git
 ```
+
+Go to the project folder:
 
 ```bash
-cd task-api
+cd backend_assignment1
 ```
 
-### Create a virtual environment
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-### Activate the virtual environment
-
-Windows
+Activate it (Windows):
 
 ```bash
 .venv\Scripts\activate
 ```
 
-Linux / macOS
-
-```bash
-source .venv/bin/activate
-```
-
-### Install dependencies
-
-Using pip
+Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-or using uv
+or
 
 ```bash
 uv sync
@@ -93,201 +99,90 @@ uv sync
 
 ## Run the Application
 
-Using uv
-
 ```bash
 uv run uvicorn main:app --reload
 ```
 
-or
+The application will automatically:
 
-```bash
-uvicorn main:app --reload
-```
+- Create `tasks.db` if it does not exist.
+- Create the `tasks` table if it does not exist.
+- Insert three sample tasks only when the table is empty.
 
-The API will start at:
-
-```
-http://127.0.0.1:8000
-```
-
----
-
-# API Documentation
-
-Swagger UI
+Open:
 
 ```
 http://127.0.0.1:8000/docs
 ```
 
-ReDoc
-
-```
-http://127.0.0.1:8000/redoc
-```
-
 ---
 
-# API Endpoints
+## API Endpoints
 
 | Method | Endpoint | Description |
-|----------|----------------|----------------------------|
+|--------|----------|-------------|
 | GET | / | API Information |
 | GET | /health | Health Check |
 | GET | /tasks | Get all tasks |
 | GET | /tasks/{id} | Get task by ID |
-| POST | /tasks | Create a new task |
+| POST | /tasks | Create a task |
 | PUT | /tasks/{id} | Update a task |
 | DELETE | /tasks/{id} | Delete a task |
 
 ---
 
-# Sample Requests
+## Example SQL Query
 
-## Get API Information
+The following query lists all tasks stored in the database:
 
-```bash
-curl -i http://localhost:8000/
+```sql
+SELECT * FROM tasks;
 ```
 
-Response
+Example result:
 
-```json
-{
-    "name": "Task API",
-    "version": "1.0",
-    "endpoints": [
-        "/tasks"
-    ]
-}
-```
+| id | title | done |
+|----|----------------------|------|
+| 1 | Learn FastAPI | 0 |
+| 2 | Complete Assignment | 0 |
+| 3 | Push to GitHub | 1 |
 
 ---
 
-## Health Check
+## Database Location
 
-```bash
-curl -i http://localhost:8000/health
+The SQLite database is stored in:
+
+```text
+tasks.db
 ```
 
-Response
-
-```json
-{
-    "status": "ok"
-}
-```
+It is created automatically when the application starts.
 
 ---
 
-## Get All Tasks
+## Screenshots
 
-```bash
-curl -i http://localhost:8000/tasks
-```
+### Swagger UI
 
----
-
-## Get Task by ID
-
-```bash
-curl -i http://localhost:8000/tasks/1
-```
-
----
-
-## Create Task
-
-```bash
-curl -i -X POST http://localhost:8000/tasks ^
--H "Content-Type: application/json" ^
--d "{\"title\":\"Buy Milk\"}"
-```
-
----
-
-## Update Task
-
-```bash
-curl -i -X PUT http://localhost:8000/tasks/1 ^
--H "Content-Type: application/json" ^
--d "{\"title\":\"Buy Bread\",\"done\":true}"
-```
-
----
-
-## Delete Task
-
-```bash
-curl -i -X DELETE http://localhost:8000/tasks/1
-```
-
----
-
-# HTTP Status Codes
-
-| Status Code | Meaning |
-|--------------|----------------|
-| 200 | OK |
-| 201 | Created |
-| 204 | No Content |
-| 400 | Bad Request |
-| 404 | Not Found |
-
----
-
-# Validation Rules
-
-- Task title cannot be empty.
-- Task title is required while creating a task.
-- Invalid task ID returns **404 Not Found**.
-- Invalid request body returns **400 Bad Request**.
-
----
-
-# Swagger UI Screenshot
-
-Add your screenshot here after testing the API.
-
-```
-screenshots/swagger.png
-```
-
-Example
-
-```markdown
 ![Swagger UI](screenshots/swagger.png)
-```
+
+### SQLite Database
+
+![DB Browser](screenshots/db-browser.png)
 
 ---
 
-# Testing
+## Notes
 
-The API was tested using:
-
-- Browser
-- Swagger UI
-- curl
+- Data is stored in SQLite instead of memory.
+- Tasks remain available after restarting the application.
+- The database is created automatically on first run.
 
 ---
 
-# Notes
+## Author
 
-- This application stores data in memory.
-- Restarting the server resets the task list.
-- No database is used in this assignment.
+Soham Naik
 
----
-
-# Author
-
-**Soham Naik**
-
-Backend Internship Assignment – Week 2
-
----
-
-# License
-
-This project is created for educational purposes as part of the FlyRank Backend Internship Program.
+FlyRank Backend Internship – Week 3 Assignment
