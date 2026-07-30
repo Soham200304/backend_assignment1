@@ -2,30 +2,10 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from fastapi import Response
-from database import initialize_database
+from database import initialize_database, get_connection
 
 app = FastAPI()
 initialize_database()
-
-# In-memory list of tasks
-tasks = [
-    {
-        "id": 1,
-        "title": "Learn FastAPI",
-        "done": False
-    },
-    {
-        "id": 2,
-        "title": "Complete Assignment",
-        "done": False
-    },
-    {
-        "id": 3,
-        "title": "Push to GitHub",
-        "done": True
-    }
-]
-
 
 # Request model
 class TaskCreate(BaseModel):
@@ -54,20 +34,57 @@ def health():
 
 @app.get("/tasks")
 def get_all_tasks():
-    return tasks
 
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM tasks")
+
+    rows = cursor.fetchall()
+
+    conn.close()
+
+    task_list = []
+
+    for row in rows:
+        task_list.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "done": bool(row["done"])
+            }
+        )
+
+    return task_list
 
 @app.get("/tasks/{task_id}")
 def get_task(task_id: int):
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
 
-    return JSONResponse(
-        status_code=404,
-        content={"error": f"Task {task_id} not found"}
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "SELECT * FROM tasks WHERE id = ?",
+        (task_id,)
     )
 
+    row = cursor.fetchone()
+
+    conn.close()
+
+    if row is None:
+        return JSONResponse(
+            status_code=404,
+            content={
+                "error": f"Task {task_id} not found"
+            }
+        )
+
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "done": bool(row["done"])
+    }
 
 # ---------- Stage 3 ----------
 @app.post("/tasks", status_code=201)
