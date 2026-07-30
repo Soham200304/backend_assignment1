@@ -2,8 +2,10 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from fastapi import Response
+from database import initialize_database
 
 app = FastAPI()
+initialize_database()
 
 # In-memory list of tasks
 tasks = [
