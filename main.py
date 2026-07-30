@@ -122,39 +122,84 @@ def create_task(task: TaskCreate):
 @app.put("/tasks/{task_id}")
 def update_task(task_id: int, updated_task: TaskUpdate):
 
-    # Find task
-    for task in tasks:
-        if task["id"] == task_id:
+    conn = get_connection()
+    cursor = conn.cursor()
 
-            # Validation
-            if updated_task.title is not None:
-                if updated_task.title.strip() == "":
-                    return JSONResponse(
-                        status_code=400,
-                        content={"error": "Title cannot be empty"}
-                    )
-
-                task["title"] = updated_task.title
-
-            if updated_task.done is not None:
-                task["done"] = updated_task.done
-
-            return task
-
-    return JSONResponse(
-        status_code=404,
-        content={"error": f"Task {task_id} not found"}
+    # Check if task exists
+    cursor.execute(
+        "SELECT * FROM tasks WHERE id = ?",
+        (task_id,)
     )
+
+    row = cursor.fetchone()
+
+    if row is None:
+        conn.close()
+        return JSONResponse(
+            status_code=404,
+            content={"error": f"Task {task_id} not found"}
+        )
+
+    title = row["title"]
+    done = row["done"]
+
+    # Validate title
+    if updated_task.title is not None:
+        if updated_task.title.strip() == "":
+            conn.close()
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Title cannot be empty"}
+            )
+        title = updated_task.title
+
+    if updated_task.done is not None:
+        done = 1 if updated_task.done else 0
+
+    cursor.execute(
+        """
+        UPDATE tasks
+        SET title = ?, done = ?
+        WHERE id = ?
+        """,
+        (title, done, task_id)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": task_id,
+        "title": title,
+        "done": bool(done)
+    }
 
 @app.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int):
 
-    for index, task in enumerate(tasks):
-        if task["id"] == task_id:
-            tasks.pop(index)
-            return Response(status_code=204)
+    conn = get_connection()
+    cursor = conn.cursor()
 
-    return JSONResponse(
-        status_code=404,
-        content={"error": f"Task {task_id} not found"}
+    cursor.execute(
+        "SELECT * FROM tasks WHERE id = ?",
+        (task_id,)
     )
+
+    row = cursor.fetchone()
+
+    if row is None:
+        conn.close()
+        return JSONResponse(
+            status_code=404,
+            content={"error": f"Task {task_id} not found"}
+        )
+
+    cursor.execute(
+        "DELETE FROM tasks WHERE id = ?",
+        (task_id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return Response(status_code=204)
